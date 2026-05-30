@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Búsqueda de Items</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #333; padding: 2rem; }
+    h1 { margin-bottom: 1.5rem; font-size: 1.5rem; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      background: #fff;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.1);
+      margin-bottom: 1.5rem;
+    }
+    .filters label { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; font-weight: 600; }
+    .filters input, .filters select {
+      padding: .45rem .6rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: .9rem;
+    }
+    .filters input:focus, .filters select:focus { outline: none; border-color: #4f8ef7; }
+
+    .meta { font-size: .85rem; color: #666; margin-bottom: .75rem; min-height: 1.2rem; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+
+    th {
+      background: #4f8ef7;
+      color: #fff;
+      padding: .7rem 1rem;
+      text-align: left;
+      font-size: .85rem;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { background: #3a7de0; }
+    th.sort-asc, th.sort-desc { background: #2563c7; }
+    th .sort-icon { margin-left: .4rem; font-size: .8rem; opacity: .5; }
+    th.sort-asc .sort-icon, th.sort-desc .sort-icon { opacity: 1; }
+
+    td { padding: .65rem 1rem; border-bottom: 1px solid #eee; font-size: .9rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f0f6ff; }
+
+    .badge { display: inline-block; padding: .2rem .55rem; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+    .badge.active   { background: #d4edda; color: #155724; }
+    .badge.inactive { background: #f8d7da; color: #721c24; }
+    .empty { text-align: center; padding: 2rem; color: #999; font-size: .95rem; }
+
+    .pagination { display: flex; gap: .4rem; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
+    .pagination button {
+      padding: .4rem .85rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      background: #fff;
+      cursor: pointer;
+      font-size: .85rem;
+    }
+    .pagination button:hover:not(:disabled) { background: #e8f0fe; border-color: #4f8ef7; }
+    .pagination button:disabled { opacity: .4; cursor: default; }
+    .pagination button.active { background: #4f8ef7; color: #fff; border-color: #4f8ef7; }
+    .pagination .page-info { font-size: .85rem; color: #666; margin-left: .5rem; }
+  </style>
+</head>
+<body>
+
+<h1>Búsqueda de Items</h1>
+
+<div class="filters">
+  <label>Nombre       <input type="text"  id="f-name"        placeholder="ej: laptop" /></label>
+  <label>Descripción  <input type="text"  id="f-description" placeholder="ej: ergonomic" /></label>
+  <label>Categoría    <input type="text"  id="f-category"    placeholder="ej: electronics" /></label>
+  <label>Estado
+    <select id="f-status">
+      <option value="">Todos</option>
+      <option value="active">Activo</option>
+      <option value="inactive">Inactivo</option>
+    </select>
+  </label>
+  <label>Fecha creación <input type="date" id="f-createdAt" /></label>
+  <label>Por página
+    <select id="f-limit">
+      <option value="5">5</option>
+      <option value="10" selected>10</option>
+      <option value="25">25</option>
+      <option value="50">50</option>
+    </select>
+  </label>
+</div>
+
+<div class="meta" id="meta"></div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="sortable" data-col="id">ID <span class="sort-icon">↕</span></th>
+        <th class="sortable" data-col="name">Nombre <span class="sort-icon">↕</span></th>
+        <th>Descripción</th>
+        <th class="sortable" data-col="category">Categoría <span class="sort-icon">↕</span></th>
+        <th class="sortable" data-col="status">Estado <span class="sort-icon">↕</span></th>
+        <th class="sortable" data-col="createdAt">Creado <span class="sort-icon">↕</span></th>
+      </tr>
+    </thead>
+    <tbody id="results"></tbody>
+  </table>
+</div>
+
+<div class="pagination" id="pagination"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+  var currentSort = { by: 'id', dir: 'asc' };
+  var debounceTimer;
+
+  function debounce(fn) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(fn, 400);
+  }
+
+  function buildParams(page) {
+    var params = new URLSearchParams();
+    var map = {
+      'f-name': 'name', 'f-description': 'description',
+      'f-category': 'category', 'f-status': 'status',
+      'f-createdAt': 'createdAt', 'f-limit': 'limit'
+    };
+    Object.keys(map).forEach(function(id) {
+      var val = document.getElementById(id).value.trim();
+      if (val) params.set(map[id], val);
+    });
+    params.set('sortBy',  currentSort.by);
+    params.set('sortDir', currentSort.dir);
+    params.set('page', page || 1);
+    return params.toString();
+  }
+
+  function fetchResults(page) {
+    page = page || 1;
+    fetch('/solid/items/search?' + buildParams(page))
+      .then(function(r) { return r.json(); })
+      .then(function(json) {
+        renderTable(json);
+        renderMeta(json);
+        renderPagination(json);
+        updateSortHeaders();
+      })
+      .catch(function(err) {
+        console.error(err);
+        document.getElementById('results').innerHTML =
+          '<tr><td colspan="6" class="empty">Error al conectar con el servidor.</td></tr>';
+      });
+  }
+
+  function renderTable(json) {
+    var tbody = document.getElementById('results');
+    if (!json.data || json.data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">Sin resultados.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = json.data.map(function(item) {
+      return '<tr>' +
+        '<td>' + item.id + '</td>' +
+        '<td>' + item.name + '</td>' +
+        '<td>' + item.description + '</td>' +
+        '<td>' + item.category + '</td>' +
+        '<td><span class="badge ' + item.status + '">' + item.status + '</span></td>' +
+        '<td>' + item.createdAt + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function renderMeta(json) {
+    document.getElementById('meta').textContent = json.total === 0
+      ? 'Sin resultados.'
+      : json.total + ' resultado' + (json.total !== 1 ? 's' : '') +
+        ' — página ' + json.page + ' de ' + json.pages +
+        ' (orden: ' + json.sortBy + ' ' + json.sortDir + ')';
+  }
+
+  function renderPagination(json) {
+    var container = document.getElementById('pagination');
+    if (json.pages <= 1) { container.innerHTML = ''; return; }
+    var html = '';
+    html += '<button ' + (json.page === 1 ? 'disabled' : '') + ' onclick="window._fetch(1)">«</button>';
+    html += '<button ' + (json.page === 1 ? 'disabled' : '') + ' onclick="window._fetch(' + (json.page - 1) + ')">‹ Anterior</button>';
+    for (var i = 1; i <= json.pages; i++) {
+      html += '<button class="' + (i === json.page ? 'active' : '') + '" onclick="window._fetch(' + i + ')">' + i + '</button>';
+    }
+    html += '<button ' + (json.page === json.pages ? 'disabled' : '') + ' onclick="window._fetch(' + (json.page + 1) + ')">Siguiente ›</button>';
+    html += '<button ' + (json.page === json.pages ? 'disabled' : '') + ' onclick="window._fetch(' + json.pages + ')">»</button>';
+    html += '<span class="page-info">Página ' + json.page + ' de ' + json.pages + '</span>';
+    container.innerHTML = html;
+  }
+
+  function updateSortHeaders() {
+    document.querySelectorAll('th.sortable').forEach(function(th) {
+      var icon = th.querySelector('.sort-icon');
+      th.classList.remove('sort-asc', 'sort-desc');
+      icon.textContent = '↕';
+      if (th.getAttribute('data-col') === currentSort.by) {
+        th.classList.add(currentSort.dir === 'asc' ? 'sort-asc' : 'sort-desc');
+        icon.textContent = currentSort.dir === 'asc' ? '↑' : '↓';
+      }
+    });
+  }
+
+  // Click en headers
+  document.querySelectorAll('th.sortable').forEach(function(th) {
+    th.addEventListener('click', function() {
+      var col = th.getAttribute('data-col');
+      if (currentSort.by === col) {
+        currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSort.by  = col;
+        currentSort.dir = 'asc';
+      }
+      fetchResults(1);
+    });
+  });
+
+  // Filtros
+  ['f-name', 'f-description', 'f-category', 'f-status', 'f-createdAt', 'f-limit'].forEach(function(id) {
+    var el = document.getElementById(id);
+    var ev = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(ev, function() { debounce(function() { fetchResults(1); }); });
+  });
+
+  // Expone fetchResults para los onclick de paginación
+  window._fetch = fetchResults;
+
+  fetchResults(1);
+});
+</script>
+</body>
+</html>

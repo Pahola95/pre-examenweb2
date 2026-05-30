@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "NodeAPI Advanced",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
+  "item": [
+    {
+      "name": "Basic Routes (/items)",
+      "item": [
+        { "name": "Get All",        "request": { "method": "GET",    "url": "{{baseUrl}}/items" } },
+        { "name": "Get by ID",      "request": { "method": "GET",    "url": "{{baseUrl}}/items/1" } },
+        { "name": "Search (name)",  "request": { "method": "GET",    "url": "{{baseUrl}}/items/search?name=laptop" } },
+        { "name": "Search (multi)", "request": { "method": "GET",    "url": "{{baseUrl}}/items/search?category=electronics&status=active" } },
+        { "name": "Sorted A-Z",     "request": { "method": "GET",    "url": "{{baseUrl}}/items/sorted?order=asc" } },
+        { "name": "Sorted Z-A",     "request": { "method": "GET",    "url": "{{baseUrl}}/items/sorted?order=desc" } },
+        { "name": "Count",          "request": { "method": "GET",    "url": "{{baseUrl}}/items/count" } },
+        { "name": "Export JSON",    "request": { "method": "GET",    "url": "{{baseUrl}}/items/export" } },
+        {
+          "name": "Create (valid)",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/items",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Monitor 4K\",\n  \"description\": \"Ultra HD display\",\n  \"category\": \"electronics\",\n  \"status\": \"active\"\n}" }
+          }
+        },
+        {
+          "name": "Create (validation error)",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/items",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"description\": \"\"\n}" }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/items/1",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Laptop Pro Updated\",\n  \"description\": \"Updated desc\",\n  \"category\": \"electronics\",\n  \"status\": \"inactive\"\n}" }
+          }
+        },
+        { "name": "Delete", "request": { "method": "DELETE", "url": "{{baseUrl}}/items/1" } }
+      ]
+    },
+    {
+      "name": "SOLID Routes (/solid/items)",
+      "item": [
+        { "name": "Get All",   "request": { "method": "GET", "url": "{{baseUrl}}/solid/items" } },
+        { "name": "Get by ID", "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/1" } },
+        {
+          "name": "Advanced Search — sin filtros (todos paginados)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/search?page=1&limit=5" }
+        },
+        {
+          "name": "Advanced Search — por nombre parcial",
+          "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/search?name=lap" }
+        },
+        {
+          "name": "Advanced Search — por categoría",
+          "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/search?category=electronics" }
+        },
+        {
+          "name": "Advanced Search — por estado",
+          "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/search?status=inactive" }
+        },
+        {
+          "name": "Advanced Search — filtros combinados",
+          "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/search?category=electronics&status=active&page=1&limit=10" }
+        },
+        {
+          "name": "Advanced Search — sin coincidencias",
+          "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/search?name=zzznomatch" }
+        },
+        { "name": "Sorted A-Z",  "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/sorted?order=asc" } },
+        { "name": "Sorted Z-A",  "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/sorted?order=desc" } },
+        { "name": "Count",       "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/count" } },
+        { "name": "Export JSON", "request": { "method": "GET", "url": "{{baseUrl}}/solid/items/export" } },
+        {
+          "name": "Create (con validación)",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/solid/items",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Keyboard Mech\",\n  \"description\": \"Mechanical keyboard\",\n  \"category\": \"electronics\",\n  \"status\": \"active\"\n}" }
+          }
+        },
+        {
+          "name": "Create (error de validación)",
+          "request": {
+            "method": "POST", "url": "{{baseUrl}}/solid/items",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"description\": \"\"\n}" }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT", "url": "{{baseUrl}}/solid/items/1",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Laptop Pro Updated\",\n  \"description\": \"Updated\",\n  \"category\": \"electronics\",\n  \"status\": \"inactive\"\n}" }
+          }
+        },
+        { "name": "Delete", "request": { "method": "DELETE", "url": "{{baseUrl}}/solid/items/1" } }
+      ]
+    }
+  ]
+}
